@@ -1,0 +1,146 @@
+# FRESHLOOP 🌿
+
+**FRESHLOOP** is a smart food-management app that helps households — starting with students living alone or with roommates — reduce food waste. It tracks what is at home, follows expiry dates and reminds you before food goes bad.
+
+This repository contains the **first version (MVP)**, built according to the project specification *“FRESHLOOP – אפיון מלא של האפליקציה”* (updated version following the lecturer's feedback, 1.11.2026, section 15).
+
+It is a mobile-first **Progressive Web App (PWA)**: it runs in any phone or desktop browser and can be installed to the phone's home screen. Interface languages: Hebrew (default, right-to-left) and English.
+
+---
+
+## MVP features (spec §15)
+
+| # | Spec requirement | Where it lives |
+|---|------------------|----------------|
+| 1 | Registration & personal account (email + password) | `js/auth.js`, `js/views/auth.js` |
+| 2 | Photograph / scan a supermarket receipt | `js/views/scan.js`, `js/ocr.js` (camera or gallery) |
+| 3 | Recognise products and show them for user approval | `js/ocr.js` (Tesseract.js OCR, Hebrew + English) → `js/receipt-parser.js` → review screen. Items are added **only after the user confirms**. |
+| 4 | Correct details & add products manually | Review screen (edit / remove / add rows) and the “Add” sheet |
+| 5 | Enter expiry dates | On the review screen, when adding, or later from the item sheet |
+| 6 | Inventory management & quantity updates | `js/inventory.js`, `js/views/inventory.js`, item sheet (`js/components.js`) |
+| 7 | Mark products consumed or thrown away | Item sheet → *Consumed* / *Thrown away* / *Remove without saying* (reporting is optional, spec §6) |
+| 8 | Expiry notifications | `js/notifications.js` — reminder **3 days before** a verified date asking how much is left; second notification **on the expiry day**, status becomes **“Needs check”**; items are **never deleted automatically** |
+| 9 | Dashboard showing the inventory and items needing attention | `js/views/dashboard.js` |
+
+Trust rules from the spec that are implemented:
+
+- Dates entered by the user are shown as **“Verified date”**. The data model keeps a `dateSource` field so that later AI estimates (`estimated`) can never be shown as certain dates (spec §5).
+- **“Use by”** vs **“Best before”** are distinguished, each with its own explanation. For “best before” the app explains it is about quality and that FRESHLOOP cannot confirm safety (spec §7).
+- MVP reminders are based only on dates the user entered or confirmed (spec §7).
+- Each user chooses whether to receive notifications (at sign-up and in Profile, spec §4).
+
+### Not included (later stages, per spec §19)
+
+AI recipe suggestions, the personal AI agent (text/voice), smart shopping list, shared household management, statistics & savings, Google / Apple / phone sign-in, AI shelf-life estimates, Arabic & Russian UI. The code is organised so these can be added later (for example, `i18n.js` takes new language blocks and `dateSource: 'estimated'` is reserved).
+
+---
+
+## Run it locally
+
+No installation or build step is needed — just a static web server. Python 3 is pre-installed on macOS.
+
+```bash
+cd freshloop
+python3 -m http.server 8000
+```
+
+Open **http://localhost:8000** in Chrome, Safari or Edge.
+
+> Opening `index.html` directly (`file://`) will **not** work, because the app uses JavaScript modules. Always use a server.
+
+Alternative (if you have Node.js): `npx serve .`
+
+### Test it on your phone
+
+Easiest: publish it with **GitHub Pages** (see below) and open the `https://…github.io/freshloop/` link on your phone. HTTPS is required for the camera page to work smoothly and for system notifications.
+
+On the same Wi-Fi you can also open `http://<your-computer-IP>:8000`. Everything works except system notifications, which browsers only allow on HTTPS or localhost; in-app alerts still work.
+
+To install it like an app: in Chrome (Android) use **⋮ → Add to Home screen**; in Safari (iPhone) use **Share → Add to Home Screen**. On iPhone, system notifications only work after it has been added to the Home Screen (iOS 16.4+).
+
+---
+
+## How to test
+
+### Automated unit tests
+
+With the server running, open **http://localhost:8000/tests/**. You should see **“33 passed, 0 failed”**. They cover:
+
+- password hashing (SHA-256 test vectors)
+- expiry status logic (fresh / expiring soon / needs check / no date)
+- notification rules (3 days before, on the day, never twice, verified dates only)
+- item validation
+- receipt parsing for English and Hebrew receipts (prices, quantities, weights, totals, discounts, barcodes)
+- that every Hebrew text has an English version
+
+### Manual test script (≈5 minutes)
+
+1. **Register** — open the app → *Sign up* → enter an email and an 8+ character password. You land on the dashboard.
+2. **Scan a receipt** — tap the camera button → *Try a sample receipt*. The OCR engine reads a generated receipt (the first run downloads a few MB of language data, so it needs internet). You should see **8 items** and a total of ₪84.10.
+   - Rename an item, delete one (🗑), add one with *Add product*.
+   - Give one item a date **2 days from today**, one **today**, and leave some empty.
+   - Tap *Add N to inventory*.
+3. **Inventory** — items are sorted by urgency. Filter by *Expiring soon* / *Needs check* / *No date*; search by name.
+4. **Notifications** — the bell shows a badge. In *Alerts* you see a reminder for the 2-day item and a “Needs check” notice for today's item.
+5. **Update an item** — tap *Check product* → change *How much is left?* → *Save quantity*. Set it to 0 → you are asked whether it was consumed or thrown away.
+6. **Finish an item** — *Consumed*, *Thrown away* or *Remove without saying*.
+7. **Real receipt** — *Take a photo* (phone) or *Choose from gallery*. Flat receipt, good light. Fix anything the OCR got wrong before confirming.
+8. **Settings** — in *Profile*, turn notifications off/on and switch between עברית / English. Log out and log back in: your data is still there.
+
+---
+
+## Publish to GitHub
+
+1. Create an empty repository on GitHub named `freshloop` (no README, no .gitignore).
+2. In a terminal inside this folder:
+
+```bash
+git init
+git add .
+git commit -m "FRESHLOOP MVP"
+git branch -M main
+git remote add origin https://github.com/<your-username>/freshloop.git
+git push -u origin main
+```
+
+3. **GitHub Pages** (free hosting): repository → *Settings* → *Pages* → *Source: Deploy from a branch* → `main` / `(root)` → *Save*. After about a minute the app is live at `https://<your-username>.github.io/freshloop/`.
+
+---
+
+## Project structure
+
+```
+freshloop/
+├── index.html              App shell (top bar, main view, bottom navigation)
+├── manifest.webmanifest    PWA manifest (install to home screen)
+├── sw.js                   Service worker: offline cache + notification clicks
+├── css/styles.css          All styles (mobile-first, RTL/LTR aware)
+├── icons/icon.svg          App icon
+├── js/
+│   ├── app.js              Router, navigation, periodic expiry checks
+│   ├── storage.js          Local database (localStorage), per user
+│   ├── auth.js             Register / login / logout, password hashing
+│   ├── sha256.js           SHA-256 implementation
+│   ├── inventory.js        Inventory CRUD, consumed/thrown history, receipts log
+│   ├── dates.js            Expiry status logic (3-day window, “Needs check”)
+│   ├── notifications.js    Expiry reminders (in-app + system notifications)
+│   ├── ocr.js              Receipt image → text (Tesseract.js), sample receipt
+│   ├── receipt-parser.js   Receipt text → items (name, quantity, price)
+│   ├── components.js       Item cards, badges, item & add sheets
+│   ├── ui.js               Toasts, bottom sheets, helpers
+│   ├── icons.js            Inline SVG icons
+│   ├── i18n.js             Hebrew & English text
+│   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile
+└── tests/                  Browser unit tests (open /tests/)
+```
+
+**Tech:** HTML, CSS and plain JavaScript (ES modules) — no framework or build step. OCR: [Tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1, loaded from a CDN when a scan starts. Font: Rubik (Google Fonts).
+
+---
+
+## Data & limitations (MVP)
+
+- **Data is stored in the browser** (`localStorage`) on the device where it is used, separately for each account. There is no server yet, so data does not sync between devices, and clearing browser data deletes it. Passwords are stored as salted, iterated SHA-256 hashes, never as plain text. A real backend (for example Firebase or Supabase) is the natural next step before the pilot and before shared households.
+- **Notifications** are checked when the app opens, every minute while it is open, and when it comes back to the foreground. Push notifications while the app is fully closed need a push server — planned together with the backend.
+- **OCR** runs on the device. Accuracy depends on photo quality and receipt layout, which is why every item is reviewed before it is added.
+- **Pilot metrics (spec §18):** each confirmed scan stores its review time and how many recognised items were kept, edited or removed. This supports measuring *“receipt confirmation time ≤ 2 minutes”* and *“≥ 85 % recognition accuracy before manual correction”*.

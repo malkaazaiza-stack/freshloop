@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FRESHLOOP tests</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #fbfbfa; color: #111827; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      #summary { font-weight: 600; margin: 8px 0 16px; padding: 10px 14px; border-radius: 10px; }
+      .ok { background: #d1fae5; color: #065f46; }
+      .fail { background: #fee2e2; color: #991b1b; }
+      li { padding: 4px 0; font-size: 14px; }
+      li.pass::before { content: '✔ '; color: #059669; }
+      li.failed::before { content: '✘ '; color: #dc2626; }
+      pre { margin: 4px 0 0 18px; font-size: 12px; color: #991b1b; white-space: pre-wrap; }
+      h2 { font-size: 15px; margin: 18px 0 4px; color: #065f46; }
+    </style>
+  </head>
+  <body>
+    <h1>FRESHLOOP — unit tests</h1>
+    <div id="summary">Running…</div>
+    <div id="results"></div>
+    <script type="module" src="tests.js"></script>
+  </body>
+</html>

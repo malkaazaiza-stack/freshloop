@@ -1,0 +1,76 @@
+// Account & settings: personal choice to receive notifications (spec §4), language, logout.
+import { icon } from '../icons.js';
+import { esc, toast } from '../ui.js';
+import { t, getLang, setLang } from '../i18n.js';
+import { currentUser, updateSettings, logout } from '../auth.js';
+import { permissionState, requestPermission, runExpiryCheck } from '../notifications.js';
+
+export function render(el, { refresh, go }) {
+  const user = currentUser();
+  const perm = permissionState();
+
+  el.innerHTML = `
+    <header class="page-head"><div><h1>${esc(t('profile.title'))}</h1></div></header>
+
+    <section class="card profile-card">
+      <div class="avatar big">${esc((user.name || user.email).charAt(0).toUpperCase())}</div>
+      <div>
+        <h2>${esc(user.name || t('profile.noName'))}</h2>
+        <p class="muted" dir="ltr">${esc(user.email)}</p>
+        <p class="muted small">${esc(t('profile.since', { d: new Date(user.createdAt).toLocaleDateString(getLang() === 'he' ? 'he-IL' : 'en-GB') }))}</p>
+      </div>
+    </section>
+
+    <section class="card settings">
+      <h3>${esc(t('profile.settings'))}</h3>
+      <label class="setting">
+        <span class="setting-ic">${icon('bell')}</span>
+        <span class="setting-text"><b>${esc(t('profile.notif'))}</b><small>${esc(t('profile.notif.sub'))}</small></span>
+        <span class="switch"><input type="checkbox" data-act="notif" ${user.settings.notifications ? 'checked' : ''}><i></i></span>
+      </label>
+      ${
+        user.settings.notifications
+          ? `<div class="perm-row">
+               <span class="muted small">${esc(t(`perm.state.${perm}`))}</span>
+               ${perm === 'default' ? `<button class="btn btn-small btn-secondary" data-act="perm">${esc(t('perm.allow'))}</button>` : ''}
+             </div>`
+          : ''
+      }
+      <label class="setting">
+        <span class="setting-ic">${icon('globe')}</span>
+        <span class="setting-text"><b>${esc(t('profile.lang'))}</b></span>
+        <select data-act="lang">
+          <option value="he" ${getLang() === 'he' ? 'selected' : ''}>עברית</option>
+          <option value="en" ${getLang() === 'en' ? 'selected' : ''}>English</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="card about">
+      <h3>${icon('info')}${esc(t('profile.about'))}</h3>
+      <p class="muted">${esc(t('profile.about.text'))}</p>
+    </section>
+
+    <button class="btn btn-ghost btn-block danger-text" data-act="logout">${icon('logout')}${esc(t('profile.logout'))}</button>`;
+
+  el.querySelector('[data-act="notif"]').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    updateSettings({ notifications: on });
+    if (on) {
+      if (permissionState() === 'default') await requestPermission();
+      runExpiryCheck();
+    }
+    toast(t(on ? 'profile.notif.on' : 'profile.notif.off'));
+    refresh();
+  });
+  el.querySelector('[data-act="perm"]')?.addEventListener('click', async () => {
+    await requestPermission();
+    runExpiryCheck();
+    refresh();
+  });
+  el.querySelector('[data-act="lang"]').addEventListener('change', (e) => setLang(e.target.value));
+  el.querySelector('[data-act="logout"]').addEventListener('click', () => {
+    logout();
+    go('login');
+  });
+}

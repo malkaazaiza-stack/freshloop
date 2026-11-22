@@ -1,0 +1,194 @@
+// Browser unit tests for FRESHLOOP's core logic. Open /tests/ in the browser while the app is served.
+import { parseReceipt, extractQuantity, cleanName } from '../js/receipt-parser.js';
+import { daysUntil, itemStatus, isValidISODate, addDays, toISODate, SOON_DAYS } from '../js/dates.js';
+import { sha256Hex } from '../js/sha256.js';
+import { dueNotifications } from '../js/notifications.js';
+import { normalizeItem } from '../js/inventory.js';
+import { STRINGS } from '../js/i18n.js';
+
+const groups = [];
+let current;
+const group = (name) => groups.push((current = { name, tests: [] }));
+const test = (name, fn) => current.tests.push({ name, fn });
+const eq = (a, b, msg = '') => {
+  const A = JSON.stringify(a);
+  const B = JSON.stringify(b);
+  if (A !== B) throw new Error(`${msg}\nexpected ${B}\n     got ${A}`);
+};
+const ok = (v, msg = 'expected truthy') => {
+  if (!v) throw new Error(msg);
+};
+
+// A fixed "today" so tests don't depend on the real date.
+const NOW = new Date(2026, 10, 22, 10, 0, 0); // 22 Nov 2026
+const today = toISODate(NOW);
+const item = (over = {}) => ({ name: 'Milk', expiryDate: null, dateSource: null, notified: { soon: false, today: false }, ...over });
+const dated = (days, over = {}) => item({ expiryDate: addDays(today, days), dateSource: 'user', ...over });
+
+// ---------------------------------------------------------------
+group('SHA-256 (password hashing)');
+test('empty string', () => eq(sha256Hex(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'));
+test('"abc"', () => eq(sha256Hex('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'));
+test('multi-block input', () =>
+  eq(sha256Hex('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'), '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1'));
+test('unicode (Hebrew)', () => eq(sha256Hex('שלום').length, 64));
+
+// ---------------------------------------------------------------
+group('Dates & product status');
+test('daysUntil today / tomorrow / yesterday', () => {
+  eq(daysUntil(today, NOW), 0);
+  eq(daysUntil(addDays(today, 1), NOW), 1);
+  eq(daysUntil(addDays(today, -1), NOW), -1);
+});
+test('daysUntil across month boundary', () => eq(daysUntil('2026-12-01', NOW), 9));
+test('no date → "nodate"', () => eq(itemStatus(item(), NOW), 'nodate'));
+test('more than 3 days → "fresh"', () => eq(itemStatus(dated(SOON_DAYS + 1), NOW), 'fresh'));
+test('3 days → "soon"', () => eq(itemStatus(dated(3), NOW), 'soon'));
+test('1 day → "soon"', () => eq(itemStatus(dated(1), NOW), 'soon'));
+test('expiry day → "check" (Needs check)', () => eq(itemStatus(dated(0), NOW), 'check'));
+test('past date → still "check" (never auto-deleted)', () => eq(itemStatus(dated(-5), NOW), 'check'));
+test('date validation', () => {
+  ok(isValidISODate('2026-02-28'));
+  ok(!isValidISODate('2026-02-30'));
+  ok(!isValidISODate('22/11/2026'));
+  ok(!isValidISODate(''));
+});
+
+// ---------------------------------------------------------------
+group('Expiry notifications');
+test('3 days before → "soon" reminder', () => {
+  const due = dueNotifications([dated(3)], NOW);
+  eq(due.map((d) => d.kind), ['soon']);
+});
+test('4 days before → nothing yet', () => eq(dueNotifications([dated(4)], NOW).length, 0));
+test('on the expiry day → "today" notification', () => eq(dueNotifications([dated(0)], NOW).map((d) => d.kind), ['today']));
+test('not sent twice', () => {
+  eq(dueNotifications([dated(2, { notified: { soon: true, today: false } })], NOW).length, 0);
+  eq(dueNotifications([dated(0, { notified: { soon: true, today: true } })], NOW).length, 0);
+});
+test('after the soon reminder, expiry day still notifies', () =>
+  eq(dueNotifications([dated(0, { notified: { soon: true, today: false } })], NOW).map((d) => d.kind), ['today']));
+test('items without a date never notify', () => eq(dueNotifications([item()], NOW).length, 0));
+test('only user-verified dates trigger reminders (MVP)', () =>
+  eq(dueNotifications([dated(1, { dateSource: 'estimated' })], NOW).length, 0));
+
+// ---------------------------------------------------------------
+group('Item normalization');
+test('defaults', () => {
+  const n = normalizeItem({ name: '  Bread ' });
+  eq([n.name, n.quantity, n.unit, n.price, n.expiryDate, n.dateType, n.dateSource], ['Bread', 1, 'pcs', null, null, 'use_by', null]);
+});
+test('entered date is marked as verified (user)', () => eq(normalizeItem({ name: 'x', expiryDate: '2026-12-01' }).dateSource, 'user'));
+test('invalid values are cleaned', () => {
+  const n = normalizeItem({ name: 'x', quantity: 'abc', unit: 'tons', price: '-3', expiryDate: '2026-13-01', dateType: 'whatever' });
+  eq([n.quantity, n.unit, n.price, n.expiryDate, n.dateType], [1, 'pcs', null, null, 'use_by']);
+});
+test('comma decimals', () => eq(normalizeItem({ name: 'x', quantity: '1,5', price: '6,90' }).price, 6.9));
+
+// ---------------------------------------------------------------
+group('Receipt parsing (OCR text → items)');
+const EN_RECEIPT = `FRESH MARKET
+Branch: Campus 14/11/2026 18:53
+-----------------------------
+Milk 3% 1L 6.90
+Whole wheat bread 8.50
+Natural yogurt 4.20
+Eggs L x12 21.90
+Cherry tomatoes 11.60
+White cheese 5% 9.90
+Green onion 5.30
+2 x Hummus 400g 15.80
+-----------------------------
+SUBTOTAL 84.10
+TOTAL 84.10
+VISA ****1234 84.10
+Thank you!`;
+
+test('English sample: 8 items, total 84.10', () => {
+  const r = parseReceipt(EN_RECEIPT);
+  eq(r.items.length, 8);
+  eq(r.total, 84.1);
+  eq(r.items.map((i) => i.name), ['Milk 3% 1L', 'Whole wheat bread', 'Natural yogurt', 'Eggs L', 'Cherry tomatoes', 'White cheese 5%', 'Green onion', 'Hummus 400g']);
+});
+test('English sample: prices & quantities', () => {
+  const r = parseReceipt(EN_RECEIPT);
+  eq(r.items[0].price, 6.9);
+  eq(r.items[7].quantity, 2);
+  eq(r.items[7].price, 15.8);
+  eq(r.items[3].quantity, 12);
+});
+test('Hebrew receipt', () => {
+  const r = parseReceipt(`שופרסל דיל
+סניף: רמת גן
+חלב תנובה 3% 6.90
+לחם אחיד 8.50 ₪
+2 x יוגורט טבעי 8.40
+עגבניות שרי 1.250 ק"ג 12.38
+מע"מ 17% 5.20
+סה"כ לתשלום 36.18
+אשראי 36.18`);
+  eq(r.items.map((i) => i.name), ['חלב תנובה 3%', 'לחם אחיד', 'יוגורט טבעי', 'עגבניות שרי']);
+  eq(r.items[2].quantity, 2);
+  eq([r.items[3].quantity, r.items[3].unit, r.items[3].price], [1.25, 'kg', 12.38]);
+  eq(r.total, 36.18);
+});
+test('name on one line, price on the next', () => {
+  const r = parseReceipt('Organic apples\n3 x 2.50 7.50');
+  eq(r.items, [{ name: 'Organic apples', quantity: 3, unit: 'pcs', price: 7.5 }]);
+});
+test('discount lines and barcodes are ignored', () => {
+  const r = parseReceipt('Pasta 7290000066318 5.90\nDiscount -2.00\nRice -1.00');
+  eq(r.items.map((i) => [i.name, i.price]), [['Pasta', 5.9]]);
+});
+test('empty / garbage input', () => {
+  eq(parseReceipt('').items, []);
+  eq(parseReceipt('#### ---- 12/12').items, []);
+});
+test('extractQuantity variants', () => {
+  eq(extractQuantity('2 x Hummus').quantity, 2);
+  eq(extractQuantity('Eggs x12').quantity, 12);
+  eq(extractQuantity('Yogurt 3 x 4.20 12.60').quantity, 3);
+  eq(extractQuantity('Bananas 0.850 kg 6.70').unit, 'kg');
+});
+test('cleanName strips prices and currency', () => eq(cleanName('Milk ₪ 6.90 '), 'Milk'));
+
+// ---------------------------------------------------------------
+group('Translations');
+test('Hebrew and English have the same keys', () => {
+  const he = Object.keys(STRINGS.he).sort();
+  const en = Object.keys(STRINGS.en).sort();
+  eq(he.filter((k) => !en.includes(k)), [], 'missing in en');
+  eq(en.filter((k) => !he.includes(k)), [], 'missing in he');
+});
+
+// ---------------------------------------------------------------
+let pass = 0;
+let fail = 0;
+const out = document.getElementById('results');
+for (const g of groups) {
+  const h = document.createElement('h2');
+  h.textContent = g.name;
+  out.appendChild(h);
+  const ul = document.createElement('ul');
+  for (const tc of g.tests) {
+    const li = document.createElement('li');
+    li.textContent = tc.name;
+    try {
+      tc.fn();
+      li.className = 'pass';
+      pass++;
+    } catch (err) {
+      li.className = 'failed';
+      const pre = document.createElement('pre');
+      pre.textContent = err.message;
+      li.appendChild(pre);
+      fail++;
+    }
+    ul.appendChild(li);
+  }
+  out.appendChild(ul);
+}
+const summary = document.getElementById('summary');
+summary.textContent = `${pass} passed, ${fail} failed`;
+summary.className = fail ? 'fail' : 'ok';
+window.__testResults = { pass, fail };
