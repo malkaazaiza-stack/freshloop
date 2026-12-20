@@ -5,6 +5,7 @@ import { t, getLang, setLang } from '../i18n.js';
 import { currentUser, updateSettings, logout } from '../auth.js';
 import { permissionState, requestPermission, runExpiryCheck } from '../notifications.js';
 import { openA11yMenu } from '../a11y.js';
+import { loadConfig, checkServer } from '../server-status.js';
 
 export function render(el, { refresh, go }) {
   const user = currentUser();
@@ -61,12 +62,19 @@ export function render(el, { refresh, go }) {
       </a>
     </section>
 
+    <section class="card about" data-server hidden>
+      <h3>${icon('info')}${esc(t('server.title'))}</h3>
+      <p class="muted" data-server-text role="status">${esc(t('server.checking'))}</p>
+    </section>
+
     <section class="card about">
       <h3>${icon('info')}${esc(t('profile.about'))}</h3>
       <p class="muted">${esc(t('profile.about.text'))}</p>
     </section>
 
     <button class="btn btn-ghost btn-block danger-text" data-act="logout">${icon('logout')}${esc(t('profile.logout'))}</button>`;
+
+  showServerStatus(el);
 
   el.querySelector('[data-act="notif"]').addEventListener('change', async (e) => {
     const on = e.target.checked;
@@ -89,4 +97,17 @@ export function render(el, { refresh, go }) {
     logout();
     go('login');
   });
+}
+
+/** Fill the "Server" card; it stays hidden when the app has no backend (local use). */
+async function showServerStatus(el) {
+  const config = await loadConfig();
+  if (!config) return;
+  const card = el.querySelector('[data-server]');
+  if (!card) return;
+  card.hidden = false;
+  const s = await checkServer(config);
+  const text = card.querySelector('[data-server-text]');
+  if (!text) return;
+  text.textContent = `${t('server.env')}: ${s.env || '?'} · ${t(`server.${s.state}`)}${s.commit ? ` · ${s.commit}` : ''}`;
 }
