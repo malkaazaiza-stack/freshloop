@@ -5,6 +5,7 @@ import { sha256Hex } from '../js/sha256.js';
 import { dueNotifications } from '../js/notifications.js';
 import { normalizeItem } from '../js/inventory.js';
 import { STRINGS } from '../js/i18n.js';
+import { normalizeA11y, a11yClasses, DEFAULT_A11Y } from '../js/a11y.js';
 
 const groups = [];
 let current;
@@ -197,7 +198,24 @@ const TEXT_PAIRS = [
 ];
 for (const [fg, bg] of TEXT_PAIRS) test(`text ${fg} on ${bg} ≥ 4.5:1`, () => atLeast(fg, bg, 4.5));
 test('input borders ≥ 3:1 on white', () => atLeast('input-border', 'surface', 3));
+test('focus ring ≥ 3:1 on page and white', () => { atLeast('focus', 'bg', 3); atLeast('focus', 'surface', 3); });
+test('switch "off" track ≥ 3:1 on white', () => atLeast('muted', 'surface', 3));
 test('white icons on primary-2 ≥ 3:1', () => atLeast('#ffffff', 'primary-2', 3));
+
+// ---------------------------------------------------------------
+group('Accessibility menu settings');
+test('defaults when nothing is saved', () => eq(normalizeA11y(undefined), DEFAULT_A11Y));
+test('unknown text sizes fall back to 100%', () => eq(normalizeA11y({ textSize: 999 }).textSize, 100));
+test('only real true values turn options on', () =>
+  eq(normalizeA11y({ contrast: 'yes', links: 1, motion: true }), { textSize: 100, contrast: false, links: false, motion: true }));
+test('unknown keys are dropped', () => eq(Object.keys(normalizeA11y({ evil: true, textSize: 115 })).sort(), ['contrast', 'links', 'motion', 'textSize']));
+test('no classes for default settings', () => eq(a11yClasses(DEFAULT_A11Y), []));
+test('classes for every option', () =>
+  eq(a11yClasses({ textSize: 130, contrast: true, links: true, motion: true }), ['a11y-text-130', 'a11y-contrast', 'a11y-links', 'a11y-no-motion']));
+test('every menu option has a style in styles.css', () => {
+  for (const c of a11yClasses({ textSize: 115, contrast: true, links: true, motion: true }).concat('a11y-text-130'))
+    ok(css.includes(`html.${c}`), `no CSS rule for .${c}`);
+});
 
 // ---------------------------------------------------------------
 let pass = 0;

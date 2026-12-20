@@ -35,6 +35,14 @@ AI recipe suggestions, the personal AI agent (text/voice), smart shopping list, 
 
 ---
 
+## Accessibility
+
+The app follows Israeli Standard 5568 (WCAG AA): screen-reader names for every control, full keyboard use with a “Skip to main content” link and focus kept inside pop-up sheets, an **accessibility menu** (text size, high contrast, highlighted links, no animations) and an **accessibility statement** at `#/accessibility`. Every screen passes an axe-core audit with no violations. Details (in Hebrew): [docs/accessibility.md](docs/accessibility.md).
+
+Before publishing to real users, fill in the accessibility coordinator's email or phone in `js/config/accessibility.js`.
+
+---
+
 ## Run it locally
 
 No installation or build step is needed — just a static web server. Python 3 is pre-installed on macOS.
@@ -64,7 +72,7 @@ To install it like an app: in Chrome (Android) use **⋮ → Add to Home screen*
 
 ### Automated unit tests
 
-With the server running, open **http://localhost:8000/tests/**. You should see **“52 passed, 0 failed”**. They cover:
+With the server running, open **http://localhost:8000/tests/**. You should see **“61 passed, 0 failed”**. They cover:
 
 - password hashing (SHA-256 test vectors)
 - expiry status logic (fresh / expiring soon / needs check / no date)
@@ -73,6 +81,7 @@ With the server running, open **http://localhost:8000/tests/**. You should see *
 - receipt parsing for English and Hebrew receipts (prices, quantities, weights, totals, discounts, barcodes)
 - that every Hebrew text has an English version
 - colour contrast (WCAG AA): every text colour reaches 4.5:1 on its background and form borders reach 3:1. The colours are read from `css/styles.css`, so a colour that is too light fails the test. Details (in Hebrew): [docs/color-contrast.md](docs/color-contrast.md)
+- accessibility menu settings (defaults, invalid stored values, the CSS class for each option)
 
 ### Manual test script (≈5 minutes)
 
@@ -128,10 +137,13 @@ freshloop/
 │   ├── ocr.js              Receipt image → text (Tesseract.js), sample receipt
 │   ├── receipt-parser.js   Receipt text → items (name, quantity, price)
 │   ├── components.js       Item cards, badges, item & add sheets
-│   ├── ui.js               Toasts, bottom sheets, helpers
+│   ├── ui.js               Toasts, bottom sheets (focus kept inside), helpers
 │   ├── icons.js            Inline SVG icons
 │   ├── i18n.js             Hebrew & English text
-│   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile
+│   ├── a11y.js             Accessibility menu, display settings, screen-reader announcements
+│   ├── config/accessibility.js  Accessibility coordinator contact & statement date
+│   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile, accessibility statement
+├── docs/                   Feature documentation (Hebrew)
 └── tests/                  Browser unit tests (open /tests/)
 ```
 

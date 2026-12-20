@@ -3,16 +3,18 @@ import { icon } from '../icons.js';
 import { esc } from '../ui.js';
 import { t, getLang, setLang } from '../i18n.js';
 import { login, register } from '../auth.js';
+import { a11yButton, bindA11yButtons } from '../a11y.js';
 
 export function render(el, { route, go }) {
   const isRegister = route === 'register';
   el.innerHTML = `
     <div class="auth">
       <div class="auth-lang">
+        ${a11yButton()}
         <button class="lang-btn" data-lang="${getLang() === 'he' ? 'en' : 'he'}">${icon('globe')}${getLang() === 'he' ? 'English' : 'עברית'}</button>
       </div>
       <div class="auth-hero">
-        <div class="logo-mark big">${icon('leaf')}</div>
+        <div class="logo-mark big" aria-hidden="true">${icon('leaf')}</div>
         <h1 class="brand">FRESHLOOP</h1>
         <p>${esc(t('auth.tagline'))}</p>
       </div>
@@ -44,8 +46,10 @@ export function render(el, { route, go }) {
           <a href="#/${isRegister ? 'login' : 'register'}">${esc(t(isRegister ? 'auth.login.link' : 'auth.register.link'))}</a></p>
       </form>
       <p class="auth-note">${icon('shield')}${esc(t('auth.localNote'))}</p>
+      <p class="auth-note"><a class="text-link" href="#/accessibility">${esc(t('a11y.statement.link'))}</a></p>
     </div>`;
 
+  bindA11yButtons(el);
   el.querySelector('[data-lang]').addEventListener('click', (e) => {
     setLang(e.currentTarget.dataset.lang);
   });
