@@ -56,8 +56,21 @@ freshloop/
 - [x] במסך הפרופיל מופיעה הסביבה ומצב השרת.
 - [x] קובצי הגדרות ל-Railway (`railway.json` בכל תיקייה) וקובצי `.env.example`.
 - [x] בדיקות אוטומטיות (ראו סעיף 6).
+- [x] **העלאה ל-Railway** (20.12.2026): פרויקט `grand-victory` עם שתי סביבות, ושני שירותים בכל אחת. כל הסביבות פועלות, ו-`/api/health` מחזיר `status: ok` ומסד נתונים מחובר עם כל 5 הטבלאות.
 
-## 5. הגדרת Railway (השלב הבא)
+### הכתובות
+
+| | production | dev |
+|---|---|---|
+| frontend | https://frontend-production-4f04aae1.up.railway.app | https://fronted-dev.up.railway.app |
+| backend | https://backend-prod-production-fe9bea02.up.railway.app | https://backend-dev-9c1dc569.up.railway.app |
+| בדיקת שרת | [`/api/health`](https://backend-prod-production-fe9bea02.up.railway.app/api/health) | [`/api/health`](https://backend-dev-9c1dc569.up.railway.app/api/health) |
+| ענף ב-GitHub | `main` | `dev` |
+| ענף ב-Neon | `production` | `dev` |
+
+> ב-Railway שירות שייך לכל הפרויקט, ולכן אי אפשר ליצור שני שירותים באותו שם. השירות של ה-backend נקרא `backend` בסביבת dev ו-`backend-prod` בסביבת production. ההגדרות שלהם זהות, חוץ מהענף ומהמשתנים.
+
+## 5. הגדרת Railway (כך הוגדר)
 
 1. נכנסים ל-railway.com עם חשבון GitHub ‏(`malkaazaiza-stack`) ‏← **New Project** ← **Deploy from GitHub repo** ← `freshloop`.
 2. יוצרים **שני שירותים** מאותו מאגר:
@@ -79,6 +92,11 @@ freshloop/
 | frontend | `API_URL` | הכתובת של ה-backend **באותה סביבה** |
 
 > ⚠️ ה-connection string הוא כמו סיסמה. מדביקים אותו רק ב-Variables של Railway. לא שולחים אותו בצ'אט ולא שומרים אותו בקובץ במאגר. בקובץ `.gitignore` מוגדר שקובצי `.env` לא נכנסים ל-Git.
+
+**בעיות שהיו בהגדרה ואיך פתרנו אותן:**
+- **"Railpack failed to prepare the build":** ב-Root Directory נכתב שם תיקייה עם שגיאת כתיב. השם צריך להיות בדיוק `frontend` או `backend`.
+- **משתנה שהשם שלו כולל את הערך:** כשמדביקים שורה בצורה `DATABASE_URL=postgresql://...` בשדה של השם, נוצר משתנה עם שם שגוי. הפתרון הוא להדביק את השורה ב-**Raw Editor**.
+- **`&channel_binding=require`:** מוחקים את החלק הזה מסוף ה-connection string שמקבלים מ-Neon.
 
 Railway בודק את `/api/health` אחרי כל העלאה (`healthcheckPath` ב-`backend/railway.json`). אם מסד הנתונים לא מחובר או שחסרה טבלה, הבדיקה נכשלת והגרסה החדשה לא עולה.
 
