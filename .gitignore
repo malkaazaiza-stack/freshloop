@@ -9,3 +9,8 @@
 # Local tooling
 .claude/
 node_modules/
+
+# Secrets (connection strings): keep only the .env.example files
+.env
+.env.*
+!.env.example

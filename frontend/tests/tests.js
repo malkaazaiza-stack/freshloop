@@ -6,6 +6,7 @@ import { dueNotifications } from '../js/notifications.js';
 import { normalizeItem } from '../js/inventory.js';
 import { STRINGS } from '../js/i18n.js';
 import { normalizeA11y, a11yClasses, DEFAULT_A11Y } from '../js/a11y.js';
+import { checkServer } from '../js/server-status.js';
 
 const groups = [];
 let current;
@@ -216,6 +217,21 @@ test('every menu option has a style in styles.css', () => {
   for (const c of a11yClasses({ textSize: 115, contrast: true, links: true, motion: true }).concat('a11y-text-130'))
     ok(css.includes(`html.${c}`), `no CSS rule for .${c}`);
 });
+
+// ---------------------------------------------------------------
+group('Server status');
+const CFG = { apiUrl: 'https://api.example', env: 'dev' };
+const fakeFetch = (status, body) => async () => ({ ok: status < 400, json: async () => body });
+const serverResults = {
+  none: await checkServer(null),
+  ok: await checkServer(CFG, fakeFetch(200, { status: 'ok', env: 'dev', commit: 'abc1234' })),
+  degraded: await checkServer(CFG, fakeFetch(503, { status: 'degraded', env: 'dev' })),
+  offline: await checkServer(CFG, async () => { throw new TypeError('Failed to fetch'); }),
+};
+test('no backend configured -> none', () => eq(serverResults.none.state, 'none'));
+test('healthy backend -> ok, with env and commit', () => eq(serverResults.ok, { state: 'ok', env: 'dev', commit: 'abc1234' }));
+test('database problem -> degraded', () => eq(serverResults.degraded.state, 'degraded'));
+test('network error -> offline, keeps the env from config', () => eq(serverResults.offline, { state: 'offline', env: 'dev' }));
 
 // ---------------------------------------------------------------
 let pass = 0;

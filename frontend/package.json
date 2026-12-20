@@ -1,0 +1,12 @@
+{
+  "name": "freshloop-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FRESHLOOP web app (PWA) and the small static server that hosts it on Railway",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/server.test.js"
+  }
+}

@@ -45,10 +45,12 @@ Before publishing to real users, fill in the accessibility coordinator's email o
 
 ## Run it locally
 
-No installation or build step is needed — just a static web server. Python 3 is pre-installed on macOS.
+The repository has two parts: **`frontend/`** (the app) and **`backend/`** (the API, connected to a Neon Postgres database). See [docs/infrastructure.md](docs/infrastructure.md) (Hebrew) for the environments and deployment.
+
+**Just the app** (works on its own, data stays in the browser). No installation or build step — Python 3 is pre-installed on macOS:
 
 ```bash
-cd freshloop
+cd freshloop/frontend
 python3 -m http.server 8000
 ```
 
@@ -56,11 +58,16 @@ Open **http://localhost:8000** in Chrome, Safari or Edge.
 
 > Opening `index.html` directly (`file://`) will **not** work, because the app uses JavaScript modules. Always use a server.
 
-Alternative (if you have Node.js): `npx serve .`
+**App + backend** (needs Node.js 20+ and a Neon connection string in `backend/.env`, see `backend/.env.example`):
+
+```bash
+cd freshloop/backend && npm install && node --env-file=.env src/server.js     # http://localhost:3000/api/health
+cd freshloop/frontend && API_URL=http://localhost:3000 npm start              # http://localhost:8080
+```
 
 ### Test it on your phone
 
-Easiest: publish it with **GitHub Pages** (see below) and open the `https://…github.io/freshloop/` link on your phone. HTTPS is required for the camera page to work smoothly and for system notifications.
+Easiest: open the Railway link of the production frontend on your phone (see [docs/infrastructure.md](docs/infrastructure.md)). HTTPS is required for the camera page to work smoothly and for system notifications.
 
 On the same Wi-Fi you can also open `http://<your-computer-IP>:8000`. Everything works except system notifications, which browsers only allow on HTTPS or localhost; in-app alerts still work.
 
@@ -72,7 +79,7 @@ To install it like an app: in Chrome (Android) use **⋮ → Add to Home screen*
 
 ### Automated unit tests
 
-With the server running, open **http://localhost:8000/tests/**. You should see **“61 passed, 0 failed”**. They cover:
+With the server running, open **http://localhost:8000/tests/**. You should see **“65 passed, 0 failed”**. They cover:
 
 - password hashing (SHA-256 test vectors)
 - expiry status logic (fresh / expiring soon / needs check / no date)
@@ -82,6 +89,9 @@ With the server running, open **http://localhost:8000/tests/**. You should see *
 - that every Hebrew text has an English version
 - colour contrast (WCAG AA): every text colour reaches 4.5:1 on its background and form borders reach 3:1. The colours are read from `css/styles.css`, so a colour that is too light fails the test. Details (in Hebrew): [docs/color-contrast.md](docs/color-contrast.md)
 - accessibility menu settings (defaults, invalid stored values, the CSS class for each option)
+- the server-status check (no backend, healthy, database problem, offline)
+
+Server tests (Node.js 20+): `cd backend && npm test` (8 tests: health, missing tables, no database, no leaked error details, CORS) and `cd frontend && npm test` (5 tests: runtime config, path safety, private files never served).
 
 ### Manual test script (≈5 minutes)
 
@@ -113,7 +123,7 @@ git remote add origin https://github.com/<your-username>/freshloop.git
 git push -u origin main
 ```
 
-3. **GitHub Pages** (free hosting): repository → *Settings* → *Pages* → *Source: Deploy from a branch* → `main` / `(root)` → *Save*. After about a minute the app is live at `https://<your-username>.github.io/freshloop/`.
+3. **Hosting:** the app and the API are deployed on **Railway**, with a production environment (from `main`) and a dev environment (from `dev`). Step-by-step setup (Hebrew): [docs/infrastructure.md](docs/infrastructure.md).
 
 ---
 
@@ -121,30 +131,41 @@ git push -u origin main
 
 ```
 freshloop/
-├── index.html              App shell (top bar, main view, bottom navigation)
-├── manifest.webmanifest    PWA manifest (install to home screen)
-├── sw.js                   Service worker: offline cache + notification clicks
-├── css/styles.css          All styles (mobile-first, RTL/LTR aware)
-├── icons/icon.svg          App icon
-├── js/
-│   ├── app.js              Router, navigation, periodic expiry checks
-│   ├── storage.js          Local database (localStorage), per user
-│   ├── auth.js             Register / login / logout, password hashing
-│   ├── sha256.js           SHA-256 implementation
-│   ├── inventory.js        Inventory CRUD, consumed/thrown history, receipts log
-│   ├── dates.js            Expiry status logic (3-day window, “Needs check”)
-│   ├── notifications.js    Expiry reminders (in-app + system notifications)
-│   ├── ocr.js              Receipt image → text (Tesseract.js), sample receipt
-│   ├── receipt-parser.js   Receipt text → items (name, quantity, price)
-│   ├── components.js       Item cards, badges, item & add sheets
-│   ├── ui.js               Toasts, bottom sheets (focus kept inside), helpers
-│   ├── icons.js            Inline SVG icons
-│   ├── i18n.js             Hebrew & English text
-│   ├── a11y.js             Accessibility menu, display settings, screen-reader announcements
-│   ├── config/accessibility.js  Accessibility coordinator contact & statement date
-│   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile, accessibility statement
+├── backend/                API server (Node + Neon Postgres), deployed on Railway
+│   ├── src/app.js          Routes: GET /api/health (environment, commit, database check), CORS
+│   ├── src/server.js       Starts the server, database connection pool
+│   ├── test/               Server tests (node --test)
+│   ├── railway.json        Railway build/start/health-check settings
+│   └── .env.example        Variables the backend needs
+├── db/schema.sql           Database tables (run once on each Neon branch)
 ├── docs/                   Feature documentation (Hebrew)
-└── tests/                  Browser unit tests (open /tests/)
+└── frontend/               The app, deployed on Railway
+    ├── server.js           Static server + /config.js (which backend belongs to this environment)
+    ├── railway.json        Railway build/start/health-check settings
+    ├── index.html              App shell (top bar, main view, bottom navigation)
+    ├── manifest.webmanifest    PWA manifest (install to home screen)
+    ├── sw.js                   Service worker: offline cache + notification clicks
+    ├── css/styles.css          All styles (mobile-first, RTL/LTR aware)
+    ├── icons/icon.svg          App icon
+    ├── js/
+    │   ├── app.js              Router, navigation, periodic expiry checks
+    │   ├── storage.js          Local database (localStorage), per user
+    │   ├── auth.js             Register / login / logout, password hashing
+    │   ├── sha256.js           SHA-256 implementation
+    │   ├── inventory.js        Inventory CRUD, consumed/thrown history, receipts log
+    │   ├── dates.js            Expiry status logic (3-day window, “Needs check”)
+    │   ├── notifications.js    Expiry reminders (in-app + system notifications)
+    │   ├── ocr.js              Receipt image → text (Tesseract.js), sample receipt
+    │   ├── receipt-parser.js   Receipt text → items (name, quantity, price)
+    │   ├── components.js       Item cards, badges, item & add sheets
+    │   ├── ui.js               Toasts, bottom sheets (focus kept inside), helpers
+    │   ├── icons.js            Inline SVG icons
+    │   ├── i18n.js             Hebrew & English text
+    │   ├── a11y.js             Accessibility menu, display settings, screen-reader announcements
+    │   ├── server-status.js    Environment + backend/database status (Profile screen)
+    │   ├── config/accessibility.js  Accessibility coordinator contact & statement date
+    │   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile, accessibility statement
+    └── tests/                  Browser unit tests (open /tests/) + server.test.js
 ```
 
 **Tech:** HTML, CSS and plain JavaScript (ES modules) — no framework or build step. OCR: [Tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1, loaded from a CDN when a scan starts. Font: Rubik (Google Fonts).
