@@ -4,6 +4,8 @@
 
 This repository contains the **first version (MVP)**, built according to the project specification *“FRESHLOOP – אפיון מלא של האפליקציה”* (updated version following the lecturer's feedback, 1.11.2026, section 15).
 
+Product requirements: **[PRD.md](PRD.md)** (Hebrew, 20.12.2026). How to work on the code (branches, tests, security review): **[CLAUDE.md](CLAUDE.md)**.
+
 It is a mobile-first **Progressive Web App (PWA)**: it runs in any phone or desktop browser and can be installed to the phone's home screen. Interface languages: Hebrew (default, right-to-left) and English.
 
 ---
