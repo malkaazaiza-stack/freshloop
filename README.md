@@ -64,7 +64,7 @@ To install it like an app: in Chrome (Android) use **⋮ → Add to Home screen*
 
 ### Automated unit tests
 
-With the server running, open **http://localhost:8000/tests/**. You should see **“33 passed, 0 failed”**. They cover:
+With the server running, open **http://localhost:8000/tests/**. You should see **“52 passed, 0 failed”**. They cover:
 
 - password hashing (SHA-256 test vectors)
 - expiry status logic (fresh / expiring soon / needs check / no date)
@@ -72,6 +72,7 @@ With the server running, open **http://localhost:8000/tests/**. You should see *
 - item validation
 - receipt parsing for English and Hebrew receipts (prices, quantities, weights, totals, discounts, barcodes)
 - that every Hebrew text has an English version
+- colour contrast (WCAG AA): every text colour reaches 4.5:1 on its background and form borders reach 3:1. The colours are read from `css/styles.css`, so a colour that is too light fails the test. Details (in Hebrew): [docs/color-contrast.md](docs/color-contrast.md)
 
 ### Manual test script (≈5 minutes)
 
