@@ -162,6 +162,44 @@ test('Hebrew and English have the same keys', () => {
 });
 
 // ---------------------------------------------------------------
+// Colours are read from the real stylesheet, so this group fails if
+// someone changes a colour in css/styles.css to one that is too light.
+const css = await (await fetch('../css/styles.css')).text();
+const cssVar = (name) => {
+  const m = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+  if (!m) throw new Error(`--${name} not found in styles.css`);
+  return m[1];
+};
+const luminance = (hex) => {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = ch.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const atLeast = (fg, bg, min) => {
+  const c = contrast(fg.startsWith('#') ? fg : cssVar(fg), bg.startsWith('#') ? bg : cssVar(bg));
+  ok(c >= min, `${fg} on ${bg}: ${c.toFixed(2)}:1, needs ${min}:1`);
+};
+
+group('Colour contrast (WCAG AA)');
+test('contrast() matches known values', () => {
+  eq(contrast('#000000', '#ffffff').toFixed(1), '21.0');
+  eq(contrast('#ffffff', '#ffffff').toFixed(1), '1.0');
+});
+const TEXT_PAIRS = [
+  ['text', 'bg'], ['text-2', 'surface'], ['muted', 'bg'], ['muted', 'bg-2'], ['muted', 'gray-bg'],
+  ['faint', 'surface'], ['primary', 'surface'], ['primary', 'sage'], ['primary', 'sage-2'],
+  ['#ffffff', 'primary'], ['#ffffff', 'forest'], ['forest', 'sage'],
+  ['amber', 'amber-bg'], ['red', 'red-bg'], ['red', 'surface'], ['#ffffff', 'red'],
+];
+for (const [fg, bg] of TEXT_PAIRS) test(`text ${fg} on ${bg} ≥ 4.5:1`, () => atLeast(fg, bg, 4.5));
+test('input borders ≥ 3:1 on white', () => atLeast('input-border', 'surface', 3));
+test('white icons on primary-2 ≥ 3:1', () => atLeast('#ffffff', 'primary-2', 3));
+
+// ---------------------------------------------------------------
 let pass = 0;
 let fail = 0;
 const out = document.getElementById('results');

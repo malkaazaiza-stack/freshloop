@@ -7,20 +7,24 @@
   --border: #e5e7eb;
   --text: #111827;
   --text-2: #374151;
-  --muted: #6b7280;
-  --faint: #9ca3af;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  /* Form control borders: at least 3:1 against white (WCAG 1.4.11). */
+  --input-border: #8b929c;
 
-  --primary: #059669;
-  --primary-2: #10b981;
-  --primary-dark: #047857;
+  /* Text and white-on-green buttons need 4.5:1 (WCAG AA 1.4.3). */
+  --primary: #047857;
+  /* Used only for gradients and focus rings, never for text. */
+  --primary-2: #059669;
+  --primary-dark: #065f46;
   --forest: #065f46;
   --sage: #d1fae5;
   --sage-2: #ecfdf5;
   --mint: #a7f3d0;
 
-  --amber: #b45309;
+  --amber: #92400e;
   --amber-bg: #fef3c7;
-  --red: #dc2626;
+  --red: #b91c1c;
   --red-bg: #fee2e2;
   --gray-bg: #f3f4f6;
 
@@ -326,7 +330,7 @@ body.is-auth .dock { display: none; }
 .field em { font-style: normal; color: var(--faint); font-weight: 400; font-size: 12px; }
 .field input, .field select, .setting select {
   height: 48px; padding: 0 14px; border-radius: var(--r-sm);
-  border: 1px solid var(--border); background: #fff; color: var(--text); font-weight: 400; font-size: 16px;
+  border: 1px solid var(--input-border); background: #fff; color: var(--text); font-weight: 400; font-size: 16px;
   width: 100%; min-width: 0;
 }
 .field input:focus, .field select:focus { border-color: var(--primary-2); outline: 3px solid rgba(16, 185, 129, 0.18); }
@@ -403,7 +407,7 @@ body.is-auth .dock { display: none; }
 .review-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; box-shadow: var(--sh-1); }
 .review-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .row-num { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px; background: var(--sage); color: var(--forest); font-size: 13px; font-weight: 600; }
-.row-name { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border); font-weight: 600; font-size: 16px; }
+.row-name { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--input-border); font-weight: 600; font-size: 16px; }
 .row-name:focus { border-color: var(--primary-2); outline: 3px solid rgba(16, 185, 129, 0.18); }
 .review-grid { display: grid; grid-template-columns: 0.8fr 1fr 1fr; gap: 8px; }
 .review-grid.two { grid-template-columns: 1fr 1fr; margin-top: 8px; }
