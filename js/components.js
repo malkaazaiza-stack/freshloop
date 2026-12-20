@@ -1,6 +1,7 @@
 // Shared UI pieces: item cards, status badges, the item sheet (view / update / finish).
 import { icon } from './icons.js';
 import { esc, openSheet, toast, formatMoney } from './ui.js';
+import { reduceMotion } from './a11y.js';
 import { t, getLang } from './i18n.js';
 import { itemStatus, daysUntil, formatDate, toISODate } from './dates.js';
 import { UNITS, getItem, updateItem, finishItem, addItem } from './inventory.js';
@@ -23,7 +24,7 @@ export function dueText(item, now = new Date()) {
 export function statusBadge(item, now = new Date()) {
   const s = itemStatus(item, now);
   const label = s === 'soon' ? dueText(item, now) : t(`status.${s}`);
-  return `<span class="badge badge-${s}">${s === 'check' ? '<i class="pulse"></i>' : ''}${esc(label)}</span>`;
+  return `<span class="badge badge-${s}">${s === 'check' ? '<i class="pulse" aria-hidden="true"></i>' : ''}${esc(label)}</span>`;
 }
 
 export function verifiedBadge(item) {
@@ -38,15 +39,15 @@ export function itemCard(item, now = new Date(), { action = true } = {}) {
     : esc(t('item.addDate'));
   const needsAction = action && (s === 'soon' || s === 'check' || s === 'nodate');
   return `
-    <article class="item-card status-${s}" data-item="${esc(item.id)}" tabindex="0" role="button" aria-label="${esc(item.name)}">
-      <div class="avatar">${esc(item.name.trim().charAt(0).toUpperCase())}</div>
+    <article class="item-card status-${s}" data-item="${esc(item.id)}" tabindex="0" role="button">
+      <div class="avatar" aria-hidden="true">${esc(item.name.trim().charAt(0).toUpperCase())}</div>
       <div class="item-main">
         <div class="item-top">
           <h3>${esc(item.name)}</h3>
         </div>
         <div class="item-meta">
           <span class="qty">${esc(qtyText(item))}</span>
-          <span class="dot">•</span>
+          <span class="dot" aria-hidden="true">•</span>
           <span>${dateLine}</span>
         </div>
         <div class="item-badges">${statusBadge(item, now)}${verifiedBadge(item)}</div>
@@ -70,7 +71,7 @@ function unitOptions(selected) {
 
 function dateTypeToggle(name, selected) {
   return `
-    <div class="segmented" role="radiogroup">
+    <div class="segmented" role="radiogroup" aria-label="${esc(t('item.dateType'))}">
       ${['use_by', 'best_before']
         .map(
           (dt) => `<label><input type="radio" name="${name}" value="${dt}" ${dt === selected ? 'checked' : ''}><span>${esc(t(`dateType.${dt}`))}</span></label>`,
@@ -164,11 +165,11 @@ export function openItemSheet(id, opts = {}) {
       <section class="panel ${opts.check || s === 'soon' || s === 'check' ? 'panel-accent' : ''}">
         <h3>${esc(t('item.left.title'))}</h3>
         <p class="muted">${esc(t('item.left.sub'))}</p>
-        <div class="stepper" aria-label="${esc(t('item.quantity'))}">
-          <button type="button" class="step-btn" data-step="-1" aria-label="-">${icon('minus')}</button>
-          <input class="step-val" type="number" inputmode="decimal" min="0" step="any" value="${esc(qty)}">
+        <div class="stepper" role="group" aria-label="${esc(t('item.quantity'))}">
+          <button type="button" class="step-btn" data-step="-1" aria-label="${esc(t('a11y.decrease'))}">${icon('minus')}</button>
+          <input class="step-val" type="number" inputmode="decimal" min="0" step="any" value="${esc(qty)}" aria-label="${esc(t('item.quantity'))} (${esc(t(`unit.${item.unit}`))})">
           <span class="step-unit">${esc(t(`unit.${item.unit}`))}</span>
-          <button type="button" class="step-btn" data-step="1" aria-label="+">${icon('plus')}</button>
+          <button type="button" class="step-btn" data-step="1" aria-label="${esc(t('a11y.increase'))}">${icon('plus')}</button>
         </div>
         <button class="btn btn-primary btn-block" data-act="saveQty">${icon('check')}${esc(t('item.left.save'))}</button>
       </section>
@@ -205,7 +206,7 @@ export function openItemSheet(id, opts = {}) {
       if (v === 0) {
         // Nothing left → ask how it ended (optional).
         body.querySelector('[data-finish]').classList.add('panel-accent', 'flash');
-        body.querySelector('[data-finish]').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        body.querySelector('[data-finish]').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
         toast(t('finish.prompt'), 'info');
         return;
       }

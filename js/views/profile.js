@@ -4,6 +4,7 @@ import { esc, toast } from '../ui.js';
 import { t, getLang, setLang } from '../i18n.js';
 import { currentUser, updateSettings, logout } from '../auth.js';
 import { permissionState, requestPermission, runExpiryCheck } from '../notifications.js';
+import { openA11yMenu } from '../a11y.js';
 
 export function render(el, { refresh, go }) {
   const user = currentUser();
@@ -26,7 +27,7 @@ export function render(el, { refresh, go }) {
       <label class="setting">
         <span class="setting-ic">${icon('bell')}</span>
         <span class="setting-text"><b>${esc(t('profile.notif'))}</b><small>${esc(t('profile.notif.sub'))}</small></span>
-        <span class="switch"><input type="checkbox" data-act="notif" ${user.settings.notifications ? 'checked' : ''}><i></i></span>
+        <span class="switch"><input type="checkbox" role="switch" data-act="notif" ${user.settings.notifications ? 'checked' : ''}><i aria-hidden="true"></i></span>
       </label>
       ${
         user.settings.notifications
@@ -44,6 +45,20 @@ export function render(el, { refresh, go }) {
           <option value="en" ${getLang() === 'en' ? 'selected' : ''}>English</option>
         </select>
       </label>
+    </section>
+
+    <section class="card settings">
+      <h3>${esc(t('a11y.title'))}</h3>
+      <button type="button" class="setting setting-btn" data-act="a11y">
+        <span class="setting-ic">${icon('a11y')}</span>
+        <span class="setting-text"><b>${esc(t('a11y.menu'))}</b><small>${esc(t('a11y.menu.sub'))}</small></span>
+        <span class="chev">${icon('chevron')}</span>
+      </button>
+      <a class="setting setting-btn" href="#/accessibility">
+        <span class="setting-ic">${icon('file')}</span>
+        <span class="setting-text"><b>${esc(t('a11y.statement.link'))}</b></span>
+        <span class="chev">${icon('chevron')}</span>
+      </a>
     </section>
 
     <section class="card about">
@@ -68,6 +83,7 @@ export function render(el, { refresh, go }) {
     runExpiryCheck();
     refresh();
   });
+  el.querySelector('[data-act="a11y"]').addEventListener('click', openA11yMenu);
   el.querySelector('[data-act="lang"]').addEventListener('change', (e) => setLang(e.target.value));
   el.querySelector('[data-act="logout"]').addEventListener('click', () => {
     logout();
