@@ -1,6 +1,6 @@
 // Service worker: lets FRESHLOOP be installed on a phone, work offline
 // (except receipt recognition, which downloads its engine), and show notifications.
-const CACHE = 'freshloop-v2';
+const CACHE = 'freshloop-v3';
 const SHELL = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const SHELL = [
   './js/notifications.js',
   './js/ocr.js',
   './js/receipt-parser.js',
+  './js/server-status.js',
   './js/sha256.js',
   './js/storage.js',
   './js/ui.js',
