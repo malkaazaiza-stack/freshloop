@@ -88,6 +88,7 @@ freshloop/
 | backend | `APP_ENV` | `production` / `dev` |
 | backend | `DATABASE_URL` | ה-connection string של הענף המתאים ב-Neon (**Connect** במסך הענף) |
 | backend | `FRONTEND_URL` | הכתובת של ה-frontend **באותה סביבה** |
+| backend | `OPENAI_API_KEY` | מפתח של OpenAI, לעוזר ה-AI (ראו [assistant.md](assistant.md)) |
 | frontend | `APP_ENV` | `production` / `dev` |
 | frontend | `API_URL` | הכתובת של ה-backend **באותה סביבה** |
 

@@ -37,6 +37,12 @@ AI recipe suggestions, the personal AI agent (text/voice), smart shopping list, 
 
 ---
 
+## AI assistant
+
+An **AI assistant** screen (`#/assistant`, card on the home screen) answers questions about your own inventory — what to cook with what expires soon, what to use first, how to store food — using OpenAI from the backend (`POST /api/assistant`). Only product names, quantities and dates are sent; the API key stays on the server (`OPENAI_API_KEY`). Safety rules (use-by vs best-before), limits, rate limiting and the security review: [docs/assistant.md](docs/assistant.md) (Hebrew).
+
+---
+
 ## Accessibility
 
 The app follows Israeli Standard 5568 (WCAG AA): screen-reader names for every control, full keyboard use with a “Skip to main content” link and focus kept inside pop-up sheets, an **accessibility menu** (text size, high contrast, highlighted links, no animations) and an **accessibility statement** at `#/accessibility`. Every screen passes an axe-core audit with no violations. Details (in Hebrew): [docs/accessibility.md](docs/accessibility.md).
@@ -81,7 +87,7 @@ To install it like an app: in Chrome (Android) use **⋮ → Add to Home screen*
 
 ### Automated unit tests
 
-With the server running, open **http://localhost:8000/tests/**. You should see **“65 passed, 0 failed”**. They cover:
+With the server running, open **http://localhost:8000/tests/**. You should see **“71 passed, 0 failed”**. They cover:
 
 - password hashing (SHA-256 test vectors)
 - expiry status logic (fresh / expiring soon / needs check / no date)
@@ -93,7 +99,7 @@ With the server running, open **http://localhost:8000/tests/**. You should see *
 - accessibility menu settings (defaults, invalid stored values, the CSS class for each option)
 - the server-status check (no backend, healthy, database problem, offline)
 
-Server tests (Node.js 20+): `cd backend && npm test` (8 tests: health, missing tables, no database, no leaked error details, CORS) and `cd frontend && npm test` (5 tests: runtime config, path safety, private files never served).
+Server tests (Node.js 20+): `cd backend && npm test` (22 tests: health, missing tables, no database, no leaked error details, CORS, and the AI assistant: input limits, safety prompt, key never leaked, 403/413/415/429/502/503) and `cd frontend && npm test` (5 tests: runtime config, path safety, private files never served).
 
 ### Manual test script (≈5 minutes)
 
@@ -134,7 +140,8 @@ git push -u origin main
 ```
 freshloop/
 ├── backend/                API server (Node + Neon Postgres), deployed on Railway
-│   ├── src/app.js          Routes: GET /api/health (environment, commit, database check), CORS
+│   ├── src/app.js          Routes: GET /api/health (environment, commit, database check), POST /api/assistant, CORS
+│   ├── src/assistant.js    AI assistant: input checks, prompt with the inventory and safety rules, OpenAI call, rate limit
 │   ├── src/server.js       Starts the server, database connection pool
 │   ├── test/               Server tests (node --test)
 │   ├── railway.json        Railway build/start/health-check settings
@@ -165,8 +172,9 @@ freshloop/
     │   ├── i18n.js             Hebrew & English text
     │   ├── a11y.js             Accessibility menu, display settings, screen-reader announcements
     │   ├── server-status.js    Environment + backend/database status (Profile screen)
+    │   ├── assistant.js        Sends a question + the inventory to the AI assistant
     │   ├── config/accessibility.js  Accessibility coordinator contact & statement date
-    │   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile, accessibility statement
+    │   └── views/              Screens: auth, dashboard, inventory, scan, alerts, profile, accessibility statement, AI assistant
     └── tests/                  Browser unit tests (open /tests/) + server.test.js
 ```
 

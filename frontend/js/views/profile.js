@@ -5,6 +5,7 @@ import { t, getLang, setLang } from '../i18n.js';
 import { currentUser, updateSettings, logout } from '../auth.js';
 import { permissionState, requestPermission, runExpiryCheck } from '../notifications.js';
 import { openA11yMenu } from '../a11y.js';
+import { resetChat } from './assistant.js';
 import { loadConfig, checkServer } from '../server-status.js';
 
 export function render(el, { refresh, go }) {
@@ -94,6 +95,7 @@ export function render(el, { refresh, go }) {
   el.querySelector('[data-act="a11y"]').addEventListener('click', openA11yMenu);
   el.querySelector('[data-act="lang"]').addEventListener('change', (e) => setLang(e.target.value));
   el.querySelector('[data-act="logout"]').addEventListener('click', () => {
+    resetChat(); // the next user must not see this chat
     logout();
     go('login');
   });

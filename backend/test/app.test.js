@@ -20,7 +20,7 @@ async function withServer(deps, fn) {
 }
 
 test('readConfig: defaults, short commit, trailing slash removed', () => {
-  assert.deepEqual(readConfig({}), { env: 'local', commit: 'unknown', frontendUrl: '', hasDatabase: false });
+  assert.deepEqual(readConfig({}), { env: 'local', commit: 'unknown', frontendUrl: '', hasDatabase: false, openaiKey: '', openaiModel: 'gpt-4o-mini' });
   assert.equal(config.commit, 'abcdef1');
   assert.equal(config.frontendUrl, FRONT);
 });

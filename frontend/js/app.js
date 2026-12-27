@@ -12,9 +12,10 @@ import * as scan from './views/scan.js';
 import * as alerts from './views/alerts.js';
 import * as profile from './views/profile.js';
 import * as statement from './views/accessibility.js';
+import * as assistant from './views/assistant.js';
 import { applyA11y, a11yButton, bindA11yButtons } from './a11y.js';
 
-const ROUTES = { home: dashboard, inventory, scan, alerts, profile, login: authView, register: authView, accessibility: statement };
+const ROUTES = { home: dashboard, inventory, scan, alerts, profile, login: authView, register: authView, accessibility: statement, assistant };
 const PUBLIC = ['login', 'register'];
 // Screens that work both signed in and signed out.
 const OPEN = ['accessibility'];
