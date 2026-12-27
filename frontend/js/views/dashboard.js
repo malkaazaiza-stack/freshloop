@@ -55,6 +55,12 @@ export function render(el, { go, refresh }) {
       </div>
     </section>
 
+    <a class="assistant-cta" href="#/assistant">
+      <span class="assistant-cta-ic" aria-hidden="true">${icon('sparkle')}</span>
+      <span class="assistant-cta-text"><b>${esc(t('assistant.title'))}</b><small>${esc(t('assistant.cta'))}</small></span>
+      ${icon('chevron', 'chev')}
+    </a>
+
     <section class="section">
       <header class="section-head">
         <h2>${icon('bell', 'title-ic')}${esc(t('home.attention'))}</h2>

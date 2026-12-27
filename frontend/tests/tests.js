@@ -7,6 +7,7 @@ import { normalizeItem } from '../js/inventory.js';
 import { STRINGS } from '../js/i18n.js';
 import { normalizeA11y, a11yClasses, DEFAULT_A11Y } from '../js/a11y.js';
 import { checkServer } from '../js/server-status.js';
+import { inventoryPayload, historyPayload, readAnswer, MAX_HISTORY } from '../js/assistant.js';
 
 const groups = [];
 let current;
@@ -195,7 +196,7 @@ const TEXT_PAIRS = [
   ['text', 'bg'], ['text-2', 'surface'], ['muted', 'bg'], ['muted', 'bg-2'], ['muted', 'gray-bg'],
   ['faint', 'surface'], ['primary', 'surface'], ['primary', 'sage'], ['primary', 'sage-2'],
   ['#ffffff', 'primary'], ['#ffffff', 'forest'], ['forest', 'sage'],
-  ['amber', 'amber-bg'], ['red', 'red-bg'], ['red', 'surface'], ['#ffffff', 'red'],
+  ['amber', 'amber-bg'], ['red', 'red-bg'], ['red', 'surface'], ['#ffffff', 'red'], ['muted', 'sage-2'], ['forest', 'sage-2'],
 ];
 for (const [fg, bg] of TEXT_PAIRS) test(`text ${fg} on ${bg} ≥ 4.5:1`, () => atLeast(fg, bg, 4.5));
 test('input borders ≥ 3:1 on white', () => atLeast('input-border', 'surface', 3));
@@ -232,6 +233,29 @@ test('no backend configured -> none', () => eq(serverResults.none.state, 'none')
 test('healthy backend -> ok, with env and commit', () => eq(serverResults.ok, { state: 'ok', env: 'dev', commit: 'abc1234' }));
 test('database problem -> degraded', () => eq(serverResults.degraded.state, 'degraded'));
 test('network error -> offline, keeps the env from config', () => eq(serverResults.offline, { state: 'offline', env: 'dev' }));
+
+// ---------------------------------------------------------------
+group('AI assistant');
+test('only names, quantities and dates are sent (no ids, prices or receipts)', () => {
+  const sent = inventoryPayload([{ id: 'x1', name: 'חלב', quantity: 1, unit: 'l', price: 7.9, receiptId: 'r9', expiryDate: '2026-12-30', dateType: 'use_by', dateSource: 'user', userId: 'u1' }]);
+  eq(sent, [{ name: 'חלב', quantity: 1, unit: 'l', expiryDate: '2026-12-30', dateType: 'use_by', dateSource: 'user' }]);
+});
+test('items without a date are sent with null', () => eq(inventoryPayload([{ name: 'לחם', quantity: 1, unit: 'pcs', dateType: 'use_by' }])[0].expiryDate, null));
+test('history keeps only the last turns and drops error bubbles', () => {
+  const msgs = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` })).concat([{ role: 'error', content: 'x' }]);
+  const h = historyPayload(msgs);
+  eq(h.length, MAX_HISTORY);
+  ok(h.every((m) => m.role !== 'error'), 'no error bubbles');
+  eq(h.at(-1).content, 'm9');
+});
+test('server answers map to clear messages', () => {
+  eq(readAnswer(200, { answer: 'hi' }), { ok: true, answer: 'hi' });
+  eq(readAnswer(503, {}).reason, 'notConfigured');
+  eq(readAnswer(429, {}).reason, 'tooMany');
+  eq(readAnswer(413, {}).reason, 'badInput');
+  eq(readAnswer(502, {}).reason, 'unavailable');
+  eq(readAnswer(200, {}).reason, 'unavailable');
+});
 
 // ---------------------------------------------------------------
 let pass = 0;
